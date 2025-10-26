@@ -35,6 +35,7 @@ if ! command -v paru &> /dev/null; then
     cd paru
     makepkg -si --noconfirm
     
+
     # 4. Clean up
     echo "-> Cleaning up build files..."
     cd "$SCRIPT_DIR"
@@ -44,6 +45,20 @@ if ! command -v paru &> /dev/null; then
 else
     echo "-> 'paru' is already installed. Proceeding..."
 fi
+
+# --- Enable [multilib] repository for Steam/Lutris ---
+echo "-> Checking for [multilib] repository..."
+if ! grep -qE "^\s*\[multilib]" /etc/pacman.conf; then
+    echo "-> [multilib] not found or is commented out. Enabling..."
+    sudo sed -i '/^#\[multilib]$/{s/^#//;n;s/^#//}' /etc/pacman.conf
+    
+    echo "-> Refreshing package databases to include [multilib]..."
+    sudo pacman -Sy
+else
+    echo "-> [multilib] repository is already enabled."
+fi
+echo ""
+# --- End of [multilib] check ---
 
 # --- Main Installation ---
 echo "-> Reading packages from '$PACKAGE_FILE' and starting installation..."
@@ -55,8 +70,8 @@ echo "-> Reading packages from '$PACKAGE_FILE' and starting installation..."
 # 4. xargs: Passes the resulting clean list of packages as arguments to paru.
 #
 # paru -S --needed: Installs all packages, skipping any that are already up-to-date.
-#grep -vE '^#|^$' "$PACKAGE_FILE" | awk '{print $1}' | sed 's/|.*//' | xargs paru -S --needed
-grep -vE '^#|^$' "$PACKAGE_FILE" | awk '{print $1}' | sed 's/|.*//'
+# grep -vE '^#|^$' "$PACKAGE_FILE" | awk '{print $1}' | sed 's/|.*//' | xargs paru -S --needed --noconfirm
+# grep -vE '^#|^$' "$PACKAGE_FILE" | awk '{print $1}' | sed 's/|.*//'
 
 echo ""
 echo "-> Package installation complete! 🎉"
